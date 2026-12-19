@@ -103,7 +103,7 @@ podman image exists "${image_name}" \
 printf 'Restarting %s\n' "${service_name}"
 podman build --tag localhost/ainews-article-egress:1 \
     --file "${repository_dir}/deploy/article-reader/Proxy.Containerfile" "${repository_dir}"
-podman build --tag localhost/ainews-article-mcp:0.0.80 \
+podman build --tag localhost/ainews-article-mcp:0.0.88 \
     --file "${repository_dir}/deploy/article-reader/Mcp.Containerfile" "${repository_dir}"
 if ! podman network exists article-reader-static; then
     # A generated oneshot service can be active without the renamed network.

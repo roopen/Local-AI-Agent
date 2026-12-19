@@ -13,7 +13,7 @@ services:
     read_only: true
     cap_drop: [ALL]
   article-mcp:
-    image: localhost/ainews-article-mcp:0.0.80
+    image: localhost/ainews-article-mcp:0.0.88
     restart: unless-stopped
     build:
       context: ../..

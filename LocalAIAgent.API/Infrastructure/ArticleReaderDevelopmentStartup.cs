@@ -92,7 +92,7 @@ internal sealed class ArticleReaderDevelopmentStartup(IConfiguration configurati
             if (start.ExitCode != 0 && (await RunAsync(engine, ["info"], ct)).ExitCode != 0)
                 throw new InvalidOperationException($"Podman machine could not start. If no machine exists, run 'podman machine init' once. {start.Output}");
         }
-        bool needsBuild = (await RunAsync(engine, ["image", "inspect", "localhost/ainews-article-mcp:0.0.80"], ct)).ExitCode != 0
+        bool needsBuild = (await RunAsync(engine, ["image", "inspect", "localhost/ainews-article-mcp:0.0.88"], ct)).ExitCode != 0
             || (await RunAsync(engine, ["image", "inspect", "localhost/ainews-article-egress:1"], ct)).ExitCode != 0;
         ProcessResult up = await RunAsync(engine, ["compose", "-p", "ainews-reader", "-f", compose, "up", needsBuild ? "--build" : "--no-build", "-d"], ct);
         if (up.ExitCode != 0) throw new InvalidOperationException($"Article reader Compose startup failed (exit {up.ExitCode}). {up.Output}");

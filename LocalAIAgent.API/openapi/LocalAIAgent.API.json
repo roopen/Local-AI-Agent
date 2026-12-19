@@ -1679,6 +1679,10 @@
             "type": "boolean",
             "nullable": true
           },
+          "appid": {
+            "type": "string",
+            "nullable": true
+          },
           "exts": {
             "type": "boolean",
             "nullable": true
@@ -2558,6 +2562,10 @@
             "$ref": "#/components/schemas/Fido2User"
           },
           "attestationFormat": {
+            "type": "string",
+            "nullable": true
+          },
+          "attestationType": {
             "type": "string",
             "nullable": true
           },

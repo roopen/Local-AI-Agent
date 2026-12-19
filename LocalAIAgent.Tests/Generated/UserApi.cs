@@ -3483,6 +3483,9 @@ namespace LocalAIAgent.Tests.Generated
         [System.Text.Json.Serialization.JsonPropertyName("example.extension.bool")]
         public bool? ExampleExtensionBool { get; set; }
 
+        [System.Text.Json.Serialization.JsonPropertyName("appid")]
+        public string Appid { get; set; }
+
         [System.Text.Json.Serialization.JsonPropertyName("exts")]
         public bool? Exts { get; set; }
 
@@ -4232,6 +4235,9 @@ namespace LocalAIAgent.Tests.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("attestationFormat")]
         public string AttestationFormat { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("attestationType")]
+        public string AttestationType { get; set; }
 
         [System.Text.Json.Serialization.JsonPropertyName("attestationObject")]
         public byte[] AttestationObject { get; set; }

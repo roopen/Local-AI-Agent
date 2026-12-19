@@ -16,7 +16,7 @@ NOTE: Currently very much a Proof of Concept.
 - .NET 11 SDK for local development
 - [LM Studio](https://lmstudio.ai/) running with an OpenAI-compliant local API
 - Internet access (application will not work if blocked by Firewall)
-- NodeJS 20
+- Node.js 22.19 or later
 
 ## Private server
 

@@ -4,7 +4,7 @@ Requires=article-egress.service
 After=article-egress.service
 
 [Container]
-Image=localhost/ainews-article-mcp:0.0.80
+Image=localhost/ainews-article-mcp:0.0.88
 Pull=never
 ContainerName=article-mcp
 Network=article-reader.network:ip=10.203.0.3

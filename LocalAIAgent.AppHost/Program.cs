@@ -6,7 +6,8 @@ IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(ar
 
 IResourceBuilder<SqliteResource> sqlite = builder.AddSqlite("sqlite", "../LocalAIAgent.API/", "AINews.db");
 
-IResourceBuilder<ProjectResource> apiService = builder.AddProject<Projects.LocalAIAgent_API>("AINewsCurationAPI").WithReference(sqlite);
+var apiService = builder.AddDotnetProject("AINewsCurationAPI", "../LocalAIAgent.API/LocalAIAgent.API.csproj")
+    .WithReference(sqlite);
 
 IResourceBuilder<JavaScriptAppResource> frontend = builder.AddJavaScriptApp("ainews", "../LocalAIAgent.WebUI", "dev")
     .WithReference(apiService)

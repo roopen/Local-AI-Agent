@@ -16,6 +16,7 @@ export type RegisteredPublicKeyCredential = {
     aaGuid?: string;
     user?: Fido2User;
     attestationFormat?: string | null;
+    attestationType?: string | null;
     attestationObject?: string | null;
     attestationClientDataJson?: string | null;
 };

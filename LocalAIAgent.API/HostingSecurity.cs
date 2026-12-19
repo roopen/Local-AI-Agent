@@ -83,10 +83,10 @@ internal static class HostingSecurity
 
         builder.Services.AddFido2(options =>
         {
-            options.ServerDomain = publicOrigin.Host;
-            options.ServerName = "AI News";
+            options.RPID = publicOrigin.Host;
+            options.RPName = "AI News";
             options.Origins = origins;
-        }).AddCachedMetadataService(config => config.AddFidoMetadataRepository());
+        }).AddCachedMetadataService().AddFidoMetadataRepository();
     }
 
     public static void UseRequestSecurity(this WebApplication app)

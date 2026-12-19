@@ -6,13 +6,13 @@ The **Read in app** button opens a native modal dialog. The separate **Read the 
 
 The modal requests `application/x-ndjson` from `POST /api/News/ReadArticle` to receive flushed progress events followed by one result or error. Ordinary JSON callers keep the existing response contract. Phases reflect actual work: waiting for a browser slot, opening the publisher, extracting content, checking language, and translating with completed/total batch counts. Cached results and same-language articles skip unnecessary work. Keep proxy buffering disabled for this response (`X-Accel-Buffering: no`); progress uses the reader's own cancellable HTTP request, never the news hub. The loading animation respects reduced-motion preferences.
 
-The reader requires .NET 11 and the accompanying Playwright MCP service. The sidecar pins `@playwright/mcp` to **0.0.80** and its Playwright/browser dependency versions in `deploy/article-reader/package-lock.json`. The .NET client uses `ModelContextProtocol` **2.2.0**. No browser profile, publisher cookies, or account login is imported.
+The reader requires .NET 11 and the accompanying Playwright MCP service. The sidecar pins `@playwright/mcp` to **0.0.88** and its Playwright/browser dependency versions in `deploy/article-reader/package-lock.json`. The .NET client uses `ModelContextProtocol` **2.5.0**. No browser profile, publisher cookies, or account login is imported.
 
 Build the two images from the repository root:
 
 ```sh
 podman build -t localhost/ainews-article-egress:1 -f deploy/article-reader/Proxy.Containerfile .
-podman build -t localhost/ainews-article-mcp:0.0.80 -f deploy/article-reader/Mcp.Containerfile .
+podman build -t localhost/ainews-article-mcp:0.0.88 -f deploy/article-reader/Mcp.Containerfile .
 ```
 
 Install `article-reader.network`, `article-egress.network`, `article-egress.container`, and `article-mcp.container` alongside the existing units from `deploy/quadlet`. Install the updated `ainews.container`, which joins the reader and DNS-enabled egress networks in addition to its normal network. The standard `deploy/update-ainews.sh` updater now builds and installs these services too. For manual installation, reload systemd and start the browser services before restarting AI News:
