@@ -1,9 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-  <Sdk Name="Aspire.AppHost.Sdk" Version="9.0.0" />
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsAspireHost>true</IsAspireHost>
@@ -11,20 +10,17 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\LocalAIAgent.API\LocalAIAgent.API.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.AppHost" Version="13.3.0" />
-    <PackageReference Include="Aspire.Hosting.JavaScript" Version="13.3.0" />
-    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.7" />
-    <PackageReference Include="CommunityToolkit.Aspire.Hosting.Sqlite" Version="13.1.1" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.7">
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.JavaScript" Version="17.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.Sqlite" Version="17.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.1">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Serilog" Version="4.3.1" />
-    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
   </ItemGroup>
 
 </Project>

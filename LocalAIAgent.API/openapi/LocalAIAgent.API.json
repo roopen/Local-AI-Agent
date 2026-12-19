@@ -5,6 +5,174 @@
     "version": "1.0"
   },
   "paths": {
+    "/api/admin/invitations": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedInvitationDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedInvitationDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedInvitationDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/invitations/{invitationId}": {
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedUserDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedUserDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedUserDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateManagedUserDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateManagedUserDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateManagedUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/AI/models": {
       "get": {
         "tags": [
@@ -74,6 +242,267 @@
         }
       }
     },
+    "/api/ai-settings": {
+      "get": {
+        "tags": [
+          "AiSettings"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AiSettings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiSettingsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiSettingsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai-settings/options": {
+      "get": {
+        "tags": [
+          "AiSettingsOptions"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsCatalogResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsCatalogResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsCatalogResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AiSettingsOptions"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAiSettingsOptionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAiSettingsOptionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAiSettingsOptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsOptionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsOptionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsOptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai-settings/options/{settingsId}": {
+      "put": {
+        "tags": [
+          "AiSettingsOptions"
+        ],
+        "parameters": [
+          {
+            "name": "settingsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAiSettingsOptionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAiSettingsOptionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAiSettingsOptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsOptionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsOptionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsOptionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AiSettingsOptions"
+        ],
+        "parameters": [
+          {
+            "name": "settingsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/ai-settings/selection": {
+      "put": {
+        "tags": [
+          "AiSettingsOptions"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectAiSettingsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectAiSettingsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectAiSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Feeds/Languages": {
       "get": {
         "tags": [
@@ -112,21 +541,10 @@
         }
       }
     },
-    "/api/Feeds/{userId}": {
+    "/api/Feeds": {
       "get": {
         "tags": [
           "Feeds"
-        ],
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
         ],
         "responses": {
           "200": {
@@ -254,14 +672,6 @@
               "type": "integer",
               "format": "int32"
             }
-          },
-          {
-            "name": "userId",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
           }
         ],
         "responses": {
@@ -271,7 +681,7 @@
         }
       }
     },
-    "/assertionOptions": {
+    "/api/auth/login/options": {
       "post": {
         "tags": [
           "Fido2"
@@ -300,7 +710,7 @@
         }
       }
     },
-    "/makeAssertion": {
+    "/api/auth/login/complete": {
       "post": {
         "tags": [
           "Fido2"
@@ -348,7 +758,7 @@
         }
       }
     },
-    "/makeCredentialOptionsExistingUser": {
+    "/api/auth/passkeys/options": {
       "post": {
         "tags": [
           "Fido2"
@@ -377,7 +787,7 @@
         }
       }
     },
-    "/addCredentialExistingUser": {
+    "/api/auth/passkeys": {
       "post": {
         "tags": [
           "Fido2"
@@ -423,43 +833,7 @@
             }
           }
         }
-      }
-    },
-    "/removeCredential": {
-      "post": {
-        "tags": [
-          "Fido2"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "string",
-                "format": "byte"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "type": "string",
-                "format": "byte"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "type": "string",
-                "format": "byte"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/listCredentials": {
+      },
       "get": {
         "tags": [
           "Fido2"
@@ -497,20 +871,93 @@
         }
       }
     },
-    "/makeCredentialOptions": {
+    "/api/auth/passkeys/remove": {
       "post": {
         "tags": [
           "Fido2"
         ],
-        "parameters": [
-          {
-            "name": "username",
-            "in": "query",
-            "schema": {
-              "type": "string"
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
             }
           }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/auth/registration-status": {
+      "get": {
+        "tags": [
+          "Fido2"
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register/options": {
+      "post": {
+        "tags": [
+          "Fido2"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationOptionsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationOptionsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationOptionsRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -535,7 +982,7 @@
         }
       }
     },
-    "/makeCredential": {
+    "/api/auth/register/complete": {
       "post": {
         "tags": [
           "Fido2"
@@ -583,7 +1030,19 @@
         }
       }
     },
-    "/api/Login/logout": {
+    "/api/auth/csrf": {
+      "get": {
+        "tags": [
+          "HostingSecurity"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
       "post": {
         "tags": [
           "Login"
@@ -595,7 +1054,7 @@
         }
       }
     },
-    "/api/Login/current": {
+    "/api/auth/current": {
       "get": {
         "tags": [
           "Login"
@@ -617,6 +1076,54 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/News/ReadArticle": {
+      "post": {
+        "tags": [
+          "News"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadArticleRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadArticleRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadArticleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadArticleResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadArticleResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadArticleResult"
                 }
               }
             }
@@ -703,11 +1210,59 @@
         }
       }
     },
+    "/api/News/Dataset/Models": {
+      "get": {
+        "tags": [
+          "News"
+        ],
+        "operationId": "GetDatasetModels",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/News/Dataset": {
       "get": {
         "tags": [
           "News"
         ],
+        "parameters": [
+          {
+            "name": "modelId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -715,22 +1270,11 @@
         }
       }
     },
-    "/api/UserPreferences/{userId}": {
+    "/api/user-preferences": {
       "get": {
         "tags": [
           "UserPreferences"
         ],
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -753,10 +1297,8 @@
             }
           }
         }
-      }
-    },
-    "/api/SavePreferences": {
-      "post": {
+      },
+      "put": {
         "tags": [
           "UserPreferences"
         ],
@@ -775,88 +1317,6 @@
             "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/UserPreferenceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/UserPreferences/api/GetAiSettings": {
-      "post": {
-        "tags": [
-          "UserPreferences"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "integer",
-                "format": "int32"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "type": "integer",
-                "format": "int32"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "type": "integer",
-                "format": "int32"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiSettingsDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiSettingsDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiSettingsDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/SaveAiSettings": {
-      "post": {
-        "tags": [
-          "UserPreferences"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AiSettingsDto"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AiSettingsDto"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/AiSettingsDto"
               }
             }
           }
@@ -875,15 +1335,10 @@
         "required": [
           "displayName",
           "language",
-          "urls",
-          "userId"
+          "urls"
         ],
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "format": "int32"
-          },
           "urls": {
             "type": "array",
             "items": {
@@ -902,22 +1357,106 @@
         },
         "additionalProperties": false
       },
-      "AiSettingsDto": {
+      "AiSettingsCatalogResponse": {
+        "required": [
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "isConfigured": {
+            "type": "boolean"
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
+          "selectedSettingsId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiSettingsOptionResponse"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AiSettingsOptionResponse": {
+        "required": [
+          "endpointUrl",
+          "modelId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hostId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "modelId": {
+            "type": "string",
+            "nullable": true
+          },
+          "endpointUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasApiKey": {
+            "type": "boolean"
+          },
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "useResultsForDataset": {
+            "type": "boolean"
+          },
+          "temperature": {
+            "type": "number",
+            "format": "double"
+          },
+          "topP": {
+            "type": "number",
+            "format": "double"
+          },
+          "frequencyPenalty": {
+            "type": "number",
+            "format": "double"
+          },
+          "presencePenalty": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AiSettingsResponse": {
         "required": [
           "endpointUrl",
           "modelId"
         ],
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "format": "int32"
+          "isConfigured": {
+            "type": "boolean"
+          },
+          "hasApiKey": {
+            "type": "boolean"
+          },
+          "useResultsForDataset": {
+            "type": "boolean"
           },
           "modelId": {
-            "type": "string",
-            "nullable": true
-          },
-          "apiKey": {
             "type": "string",
             "nullable": true
           },
@@ -961,6 +1500,43 @@
         ],
         "type": "integer",
         "format": "int32"
+      },
+      "ArticleContent": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "markdown": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "author": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "accessRestricted": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       },
       "AssertionOptions": {
         "type": "object",
@@ -1101,6 +1677,10 @@
         "properties": {
           "example.extension.bool": {
             "type": "boolean",
+            "nullable": true
+          },
+          "appid": {
+            "type": "string",
             "nullable": true
           },
           "exts": {
@@ -1354,6 +1934,24 @@
         ],
         "type": "string"
       },
+      "CreatedInvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inviteUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "CredentialCreateOptions": {
         "required": [
           "challenge",
@@ -1595,6 +2193,38 @@
         },
         "additionalProperties": false
       },
+      "InvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "redeemedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "redeemedByUsername": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "LMStudioCapabilities": {
         "type": "object",
         "properties": {
@@ -1698,21 +2328,37 @@
         ],
         "type": "string"
       },
+      "ManagedUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "isDisabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "NewsFeedbackDto": {
         "required": [
           "articleLink",
           "articleSummary",
           "articleTitle",
           "articleTopic",
-          "isLiked",
-          "userId"
+          "isLiked"
         ],
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "format": "int32"
-          },
           "articleLink": {
             "type": "string",
             "nullable": true
@@ -1819,6 +2465,62 @@
         ],
         "type": "string"
       },
+      "ReadArticleRequest": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sourceLanguage": {
+            "maxLength": 35,
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReadArticleResult": {
+        "required": [
+          "original",
+          "targetLanguage"
+        ],
+        "type": "object",
+        "properties": {
+          "original": {
+            "$ref": "#/components/schemas/ArticleContent"
+          },
+          "translatedMarkdown": {
+            "type": "string",
+            "nullable": true
+          },
+          "translatedTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "detectedLanguage": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetLanguage": {
+            "type": "string",
+            "nullable": true
+          },
+          "translationStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "RegisteredPublicKeyCredential": {
         "type": "object",
         "properties": {
@@ -1863,6 +2565,10 @@
             "type": "string",
             "nullable": true
           },
+          "attestationType": {
+            "type": "string",
+            "nullable": true
+          },
           "attestationObject": {
             "type": "string",
             "format": "byte",
@@ -1876,6 +2582,30 @@
         },
         "additionalProperties": false
       },
+      "RegistrationOptionsRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "inviteToken": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegistrationStatusDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "ResidentKeyRequirement": {
         "enum": [
           "required",
@@ -1883,6 +2613,82 @@
           "discouraged"
         ],
         "type": "string"
+      },
+      "SaveAiSettingsOptionRequest": {
+        "required": [
+          "modelId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "modelId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "endpointUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "connectionSourceSettingsId": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "apiKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "clearApiKey": {
+            "type": "boolean"
+          },
+          "useResultsForDataset": {
+            "type": "boolean"
+          },
+          "temperature": {
+            "maximum": 2,
+            "minimum": 0,
+            "type": "number",
+            "format": "double"
+          },
+          "topP": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number",
+            "format": "double"
+          },
+          "frequencyPenalty": {
+            "maximum": 2,
+            "minimum": -2,
+            "type": "number",
+            "format": "double"
+          },
+          "presencePenalty": {
+            "maximum": 2,
+            "minimum": -2,
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SelectAiSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "settingsId": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
       },
       "StringAuthenticationExtensionsPRFValuesKeyValuePair": {
         "type": "object",
@@ -1922,20 +2728,76 @@
       "ToggleFeedDto": {
         "required": [
           "clientName",
-          "enabled",
-          "userId"
+          "enabled"
         ],
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "format": "int32"
-          },
           "clientName": {
             "type": "string",
             "nullable": true
           },
           "enabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateAiSettingsRequest": {
+        "required": [
+          "endpointUrl",
+          "modelId"
+        ],
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "endpointUrl": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "apiKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "clearApiKey": {
+            "type": "boolean"
+          },
+          "useResultsForDataset": {
+            "type": "boolean"
+          },
+          "temperature": {
+            "maximum": 2,
+            "minimum": 0,
+            "type": "number",
+            "format": "double"
+          },
+          "topP": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number",
+            "format": "double"
+          },
+          "frequencyPenalty": {
+            "maximum": 2,
+            "minimum": -2,
+            "type": "number",
+            "format": "double"
+          },
+          "presencePenalty": {
+            "maximum": 2,
+            "minimum": -2,
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateManagedUserDto": {
+        "type": "object",
+        "properties": {
+          "isDisabled": {
             "type": "boolean"
           }
         },
@@ -1959,6 +2821,12 @@
             "type": "string",
             "nullable": true
           },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "isDisabled": {
+            "type": "boolean"
+          },
           "preferences": {
             "$ref": "#/components/schemas/UserPreferences"
           }
@@ -1966,6 +2834,9 @@
         "additionalProperties": false
       },
       "UserDto": {
+        "required": [
+          "role"
+        ],
         "type": "object",
         "properties": {
           "id": {
@@ -1973,6 +2844,10 @@
             "format": "int32"
           },
           "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
             "type": "string",
             "nullable": true
           }
@@ -1993,10 +2868,6 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "userId": {
             "type": "integer",
             "format": "int32"
           },
@@ -2076,6 +2947,14 @@
         },
         "additionalProperties": false
       },
+      "UserRole": {
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
       "UserVerificationRequirement": {
         "enum": [
           "required",
@@ -2106,13 +2985,25 @@
   },
   "tags": [
     {
+      "name": "Admin"
+    },
+    {
       "name": "AI"
+    },
+    {
+      "name": "AiSettings"
+    },
+    {
+      "name": "AiSettingsOptions"
     },
     {
       "name": "Feeds"
     },
     {
       "name": "Fido2"
+    },
+    {
+      "name": "HostingSecurity"
     },
     {
       "name": "Login"

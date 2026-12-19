@@ -2,11 +2,14 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-export type AiSettingsDto = {
-    userId?: number;
-    modelId: string | null;
+export type SaveAiSettingsOptionRequest = {
+    name: string;
+    modelId: string;
+    endpointUrl?: string | null;
+    connectionSourceSettingsId?: number | null;
     apiKey?: string | null;
-    endpointUrl: string | null;
+    clearApiKey?: boolean;
+    useResultsForDataset?: boolean;
     temperature?: number;
     topP?: number;
     frequencyPenalty?: number;

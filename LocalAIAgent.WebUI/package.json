@@ -12,44 +12,59 @@
     "generate:api": "npx openapi-typescript-codegen --input ../LocalAIAgent.API/openapi/LocalAIAgent.API.json --output src/clients/UserApiClient --client axios"
   },
   "dependencies": {
-    "@microsoft/kiota-bundle": "^1.0.0-preview.100",
-    "@microsoft/signalr": "^10.0.0",
-    "@progress/kendo-react-buttons": "^14.4.1",
-    "@progress/kendo-react-form": "^14.4.1",
-    "@progress/kendo-react-inputs": "^14.4.1",
-    "@progress/kendo-theme-default": "^13.1.1",
+    "@microsoft/signalr": "^11.0.0",
+    "@progress/kendo-react-buttons": "^18.1.0",
+    "@progress/kendo-react-common": "^18.1.0",
+    "@progress/kendo-react-form": "^18.1.0",
+    "@progress/kendo-react-inputs": "^18.1.0",
+    "@progress/kendo-react-layout": "^18.1.0",
+    "@progress/kendo-theme-default": "^14.11.1",
     "@types/react-modal": "^3.16.3",
-    "axios": "^1.10.0",
-    "fido2-lib": "^3.5.6",
-    "openapi-typescript-codegen": "^0.30.0",
-    "react": "^19.2.6",
-    "react-css-theme-switcher": "^0.3.0",
-    "react-dom": "^19.2.6",
+    "axios": "^1.22.0",
+    "fido2-lib": "^4.0.2",
+    "openapi-typescript-codegen": "^0.32.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "react-modal": "^3.16.3",
-    "react-router-dom": "^7.15.0",
+    "react-router-dom": "^7.18.8",
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@testing-library/jest-dom": "^6.6.3",
-    "@testing-library/react": "^16.3.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
     "@types/jest": "^30.0.0",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/react-router-dom": "^5.3.3",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
-    "@vitejs/plugin-react": "^6.0.1",
-    "eslint": "^10.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.2",
-    "globals": "^17.6.0",
-    "jest": "^30.4.2",
-    "jest-environment-jsdom": "^30.4.1",
-    "ts-jest": "^29.4.9",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "ts-jest": "^29.4.15",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.30.1",
-    "vite": "^8.0.11",
-    "vite-plugin-mkcert": "^1.17.8"
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vite-plugin-mkcert": "^2.1.0"
+  },
+  "overrides": {
+    "@jest/reporters": {
+      "glob": "^14.0.6"
+    },
+    "jest-config": {
+      "glob": "^14.0.6"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.6"
+    },
+    "test-exclude@^7.0.1": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.9"
+    }
   }
 }

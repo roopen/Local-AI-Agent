@@ -5,28 +5,41 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Retry;
+using System.ClientModel;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace LocalAIAgent.Application.News.AI
 {
     public interface IEvaluateNewsUseCase
     {
-        Task<EvaluatedNewsArticles> EvaluateArticlesV2(List<NewsItem> articles, UserPreferences userPreferences, bool includeReasoning = false);
+        Task<EvaluatedNewsArticles> EvaluateArticlesV2(
+            List<NewsItem> articles,
+            UserPreferences userPreferences,
+            bool includeReasoning = false,
+            CancellationToken cancellationToken = default);
     }
 
     public class EvaluateNewsUseCase(
-        IChatClient chatClient,
-        AIOptions options,
+        ILlmRuntimeManager runtimeManager,
         IMemoryCache memoryCache,
         INewsDatasetRepository newsDatasetRepository,
         ILogger<EvaluateNewsUseCase> logger) : IEvaluateNewsUseCase
     {
 
-        public async Task<EvaluatedNewsArticles> EvaluateArticlesV2(List<NewsItem> articles, UserPreferences userPreferences, bool includeReasoning = false)
+        public async Task<EvaluatedNewsArticles> EvaluateArticlesV2(
+            List<NewsItem> articles,
+            UserPreferences userPreferences,
+            bool includeReasoning = false,
+            CancellationToken cancellationToken = default)
         {
-            List<NewsArticle> result = await EvaluateCoreAsync(articles, userPreferences, includeReasoning);
+            List<NewsArticle> result = await EvaluateCoreAsync(
+                articles,
+                userPreferences,
+                includeReasoning,
+                cancellationToken);
 
             double filterPercentage = 100 - (result.Count / (double)articles.Count * 100);
             NewsLogging.LogNewsFiltered(logger, articles.Count, result.Count, filterPercentage, null);
@@ -37,12 +50,14 @@ namespace LocalAIAgent.Application.News.AI
         private async Task<List<NewsArticle>> EvaluateCoreAsync(
             List<NewsItem> articles,
             UserPreferences userPreferences,
-            bool includeReasoning = false)
+            bool includeReasoning,
+            CancellationToken cancellationToken)
         {
             const int BatchSize = 3;
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             string systemPrompt = userPreferences.BuildSystemPrompt();
-            ChatOptions chatOptions = options.BuildChatOptions();
 
             List<NewsArticle> result = [];
             IEnumerable<NewsItem[]> articleBatches = articles.Where(a => !string.IsNullOrWhiteSpace(a.Content))
@@ -52,8 +67,10 @@ namespace LocalAIAgent.Application.News.AI
 
             foreach (NewsItem[] batch in articleBatches)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 IEnumerable<string> batchLinks = batch.Select(a => a.Link ?? string.Empty).Where(l => l.Length > 0);
-                Dictionary<string, CachedNewsEvaluation> cached = await newsDatasetRepository.GetCachedEvaluationsAsync(batchLinks, CancellationToken.None);
+                Dictionary<string, CachedNewsEvaluation> cached = await newsDatasetRepository
+                    .GetCachedEvaluationsAsync(batchLinks, userPreferences.Id, cancellationToken);
 
                 foreach (NewsItem item in batch.Where(a => a.Link != null && cached.ContainsKey(a.Link)))
                 {
@@ -79,19 +96,30 @@ namespace LocalAIAgent.Application.News.AI
                 if (uncachedBatch.Length == 0)
                     continue;
 
+                LlmRuntimeSnapshot runtime =
+                    runtimeManager.GetRequiredSnapshot(userPreferences.Id);
+                IChatClient chatClient = runtime.ChatClient;
+                AIOptions options = runtime.Options;
+                ChatOptions chatOptions = options.BuildChatOptions();
+
                 HashSet<string> knownTopics = LoadKnownTopics(preferencesKey);
                 string topicsEventsContext = FormatKnownTopics(knownTopics);
 
                 string batchContent = topicsEventsContext + string.Join("\n---ARTICLE SEPARATOR---\n",
                     uncachedBatch.Select((a, i) => $"Article {i}:\n{a.Content}\nSource: {a.Source}\n"));
 
-                using CancellationTokenSource cts = new(TimeSpan.FromMinutes(5));
                 List<ChatMessage> messages =
                 [
                     new ChatMessage(ChatRole.System, systemPrompt),
                     new ChatMessage(ChatRole.User, batchContent),
                 ];
-                List<ChatResponseUpdate> stream = await GetStreamWithRetryAsync(chatClient, messages, chatOptions, cts.Token).ConfigureAwait(false);
+                List<ChatResponseUpdate> stream = await GetStreamWithRetryAsync(
+                    chatClient,
+                    messages,
+                    chatOptions,
+                    cancellationToken).ConfigureAwait(false);
+
+                cancellationToken.ThrowIfCancellationRequested();
 
                 StringBuilder jsonBuilder = new();
                 UsageDetails? totalUsage = null;
@@ -107,6 +135,7 @@ namespace LocalAIAgent.Application.News.AI
                 }
 
                 string jsonContent = jsonBuilder.ToString();
+                List<NewsArticle> batchResults = [];
 
                 if (!string.IsNullOrWhiteSpace(jsonContent))
                 {
@@ -129,7 +158,7 @@ namespace LocalAIAgent.Application.News.AI
                                     null);
                             }
                             UpdateKnownTopicsAndEvents(knownTopics, evaluations);
-                            AddResults(result, uncachedBatch, evaluations, includeReasoning);
+                            AddResults(batchResults, uncachedBatch, evaluations, includeReasoning);
                         }
                     }
                     catch (Exception ex)
@@ -137,9 +166,17 @@ namespace LocalAIAgent.Application.News.AI
                         logger.LogWarning(ex, "Failed to deserialize LLM response: {JsonContent}", jsonContent);
                     }
                 }
+                if (batchResults.Count > 0)
+                {
+                    await newsDatasetRepository.SaveAsync(
+                        batchResults,
+                        userPreferences.Id,
+                        options.UseResultsForDataset,
+                        options.ModelId,
+                        cancellationToken);
+                    result.AddRange(batchResults);
+                }
             }
-
-            await newsDatasetRepository.SaveAsync(result, userPreferences.Id, options.UseResultsForDataset, options.ModelId, CancellationToken.None);
 
             return result;
         }
@@ -255,17 +292,22 @@ namespace LocalAIAgent.Application.News.AI
             }
         }
 
-        private static async Task<List<ChatResponseUpdate>> GetStreamWithRetryAsync(
+        private async Task<List<ChatResponseUpdate>> GetStreamWithRetryAsync(
             IChatClient chatClient,
             List<ChatMessage> messages,
             ChatOptions chatOptions,
             CancellationToken cancellationToken)
         {
             AsyncRetryPolicy retryPolicy = Policy
-                .Handle<Exception>()
-                .WaitAndRetryAsync(
-                    retryCount: 5,
-                    sleepDurationProvider: attempt => TimeSpan.FromSeconds(Math.Pow(2, attempt)));
+                .Handle<Exception>(exception =>
+                    !cancellationToken.IsCancellationRequested
+                    && IsTransientFailure(exception))
+                .WaitAndRetryForeverAsync(
+                    sleepDurationProvider: GetRetryDelay,
+                    onRetry: (exception, retryDelay) => logger.LogWarning(
+                        exception,
+                        "AI service request failed transiently. Retrying the current news batch in {RetryDelaySeconds} seconds.",
+                        retryDelay.TotalSeconds));
 
             return await retryPolicy.ExecuteAsync(async ct =>
             {
@@ -276,6 +318,38 @@ namespace LocalAIAgent.Application.News.AI
                 }
                 return chunks;
             }, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static TimeSpan GetRetryDelay(int retryAttempt) =>
+            TimeSpan.FromSeconds(Math.Min(30, Math.Pow(2, Math.Min(retryAttempt, 5))));
+
+        private static bool IsTransientFailure(Exception exception)
+        {
+            if (exception is AggregateException aggregateException)
+                return aggregateException.Flatten().InnerExceptions.Any(IsTransientFailure);
+
+            if (exception is ClientResultException clientResultException)
+            {
+                return clientResultException.Status is 0 or 408 or 429
+                    || clientResultException.Status >= 500;
+            }
+
+            if (exception is HttpRequestException requestException)
+            {
+                int? status = (int?)requestException.StatusCode;
+                return status is null or 408 or 429 || status >= 500;
+            }
+
+            if (exception is OperationCanceledException
+                or TimeoutException
+                or IOException
+                or JsonException)
+            {
+                return true;
+            }
+
+            return exception.InnerException is not null
+                && IsTransientFailure(exception.InnerException);
         }
     }
 }

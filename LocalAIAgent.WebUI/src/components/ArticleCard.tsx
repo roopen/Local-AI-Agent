@@ -25,9 +25,11 @@ export interface ArticleCardProps {
     article: NewsArticle;
     feedback: Record<string, boolean>;
     onFeedbackClick: (isLiked: boolean) => void;
+    onReadArticle: () => void;
+    readerBusy?: boolean;
 }
 
-export default function ArticleCard({ article, feedback, onFeedbackClick }: ArticleCardProps) {
+export default function ArticleCard({ article, feedback, onFeedbackClick, onReadArticle, readerBusy = false }: ArticleCardProps) {
     const liked = feedback[article.Link] === true;
     const disliked = feedback[article.Link] === false;
     return (
@@ -39,12 +41,21 @@ export default function ArticleCard({ article, feedback, onFeedbackClick }: Arti
                 <p className="article-card-summary">{article.Summary}</p>
                 <CardActions>
                     <div className="article-card-actions">
+                        <button
+                            type="button"
+                            onClick={onReadArticle}
+                            disabled={readerBusy}
+                            title={readerBusy ? 'Close the current article request before opening another' : undefined}
+                            className="read-article-btn article-reader-btn">
+                            Read in app
+                        </button>
                         <a
                             href={article.Link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="read-article-btn">
-                            Read the article at {article.Source} <span>&#x1F5D7;</span>
+                            title={`Read the article at ${article.Source}`}
+                            className="read-article-btn article-original-btn">
+                            {article.Source} <span aria-hidden="true">&#x1F5D7;</span>
                         </a>
                         <span className="article-card-feedback">
                             <Button

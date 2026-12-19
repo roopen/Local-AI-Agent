@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { NewsStreamClient } from '../clients/NewsStreamingClient';
+import { LlmConnectionError, NewsStreamClient } from '../clients/NewsStreamingClient';
+import type { NewsLoadingPhase } from '../clients/NewsStreamingClient';
 import NewsArticle from '../domain/NewsArticle';
 import FeedbackModal from './FeedbackModal';
 import { Chip } from '@progress/kendo-react-buttons';
@@ -7,6 +8,7 @@ import { Card, CardBody } from '@progress/kendo-react-layout';
 import { NewsClient } from '../clients/NewsClient';
 import UserService from '../users/UserService';
 import ArticleCard from './ArticleCard';
+import ArticleReaderModal from './ArticleReaderModal';
 
 const newsClient = NewsClient.getInstance();
 const userService = UserService.getInstance();
@@ -32,15 +34,22 @@ function TokenStatsBar({ avgInput, avgOutput, avgTotal }: TokenStatsBarProps) {
     );
 }
 
-function ArticleStatusMessage({ isLoading, filteredCount, error, dots }: { isLoading: boolean; filteredCount: number; error: string | null; dots: number }) {
-    if (isLoading) return <p>Loading articles{'.'.repeat(dots)}</p>;
+export function ArticleStatusMessage({ loadingPhase, isLoading, filteredCount, error, dots }: { loadingPhase: NewsLoadingPhase | null; isLoading: boolean; filteredCount: number; error: string | null; dots: number }) {
+    if (loadingPhase === 'feeds') return <p role="status">Loading news feeds{'.'.repeat(dots)}</p>;
+    if (loadingPhase === 'llm') return <p role="status">Loading LLM{'.'.repeat(dots)}</p>;
     if (!isLoading && filteredCount === 0 && !error) return <p>No articles found.</p>;
     return null;
 }
 
-const NewsComponent: React.FC = () => {
+interface NewsComponentProps {
+    onLlmConnectionFailure?: (message: string) => void;
+}
+
+const NewsComponent: React.FC<NewsComponentProps> = ({ onLlmConnectionFailure }) => {
     const [articles, setArticles] = useState<NewsArticle[]>([]);
+    const [readerArticle, setReaderArticle] = useState<NewsArticle | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [loadingPhase, setLoadingPhase] = useState<NewsLoadingPhase | null>('feeds');
     const [error, setError] = useState<string | null>(null);
     const [dots, setDots] = useState(1);
     const [selectedSource, setSelectedSource] = useState<string | null>(null);
@@ -66,7 +75,6 @@ const NewsComponent: React.FC = () => {
 
         try {
             await newsClient.submitFeedback({
-                userId: parseInt(user.id, 10),
                 articleLink: article.Link,
                 articleTitle: article.Title,
                 articleSummary: article.Summary,
@@ -89,42 +97,62 @@ const NewsComponent: React.FC = () => {
     }, [feedback]);
 
     useEffect(() => {
-        if (isLoading) {
+        if (loadingPhase) {
             const interval = setInterval(() => {
                 setDots(d => (d % 3) + 1);
             }, 600);
             return () => clearInterval(interval);
         }
-    }, [isLoading]);
+    }, [loadingPhase]);
 
     useEffect(() => {
         const handleNewArticle = (newArticle: NewsArticle) => {
+            setLoadingPhase(null);
             setArticles(prevArticles => [...prevArticles, newArticle]);
         };
 
         const handleStreamEnd = () => {
             setIsLoading(newsStreamClient.isLoading);
+            setLoadingPhase(null);
         };
 
         const handleError = (err: Error) => {
+            if (err instanceof LlmConnectionError && onLlmConnectionFailure) {
+                setError(null);
+                setIsLoading(false);
+                setLoadingPhase(null);
+                onLlmConnectionFailure(err.message);
+                return;
+            }
+
             setError(`Error loading articles: ${err.message}`);
             console.error(err);
             setIsLoading(newsStreamClient.isLoading);
+            setLoadingPhase(null);
         };
 
         const handleLoadingChange = (loading: boolean) => {
             setIsLoading(loading);
+            if (!loading) setLoadingPhase(null);
         };
+
+        const handleLoadingPhaseChange = (phase: NewsLoadingPhase | null) => setLoadingPhase(phase);
 
         console.log('Starting news stream...');
-        newsStreamClient.start(handleNewArticle, handleStreamEnd, handleError, handleLoadingChange);
+        newsStreamClient.start(handleNewArticle, handleStreamEnd, handleError, handleLoadingChange, handleLoadingPhaseChange);
+
+        const handlePageHide = () => {
+            void newsStreamClient.stop();
+        };
+        window.addEventListener('pagehide', handlePageHide);
 
         return () => {
+            window.removeEventListener('pagehide', handlePageHide);
             console.log('Stopping news stream...');
-            newsStreamClient.stop();
+            void newsStreamClient.stop();
             setIsLoading(false);
         };
-    }, []);
+    }, [onLlmConnectionFailure]);
 
     const sources = useMemo(() => {
         const set = new Set<string>();
@@ -260,6 +288,8 @@ const NewsComponent: React.FC = () => {
                             <ArticleCard
                                 key={article.Link}
                                 article={article}
+                                onReadArticle={() => setReaderArticle(current => current ?? article)}
+                                readerBusy={readerArticle !== null}
                                 feedback={feedback}
                                 onFeedbackClick={(isLiked) => {
                                     if (feedback[article.Link] === isLiked) {
@@ -273,7 +303,7 @@ const NewsComponent: React.FC = () => {
                         ))}
                     </div>
                 ))}
-                <ArticleStatusMessage isLoading={isLoading} filteredCount={filteredArticles.length} error={error} dots={dots} />
+                <ArticleStatusMessage loadingPhase={loadingPhase} isLoading={isLoading} filteredCount={filteredArticles.length} error={error} dots={dots} />
             </div>
 
             {tokenStats && <TokenStatsBar avgInput={tokenStats.avgInput} avgOutput={tokenStats.avgOutput} avgTotal={tokenStats.avgTotal} />}
@@ -292,6 +322,7 @@ const NewsComponent: React.FC = () => {
                             }}
                         />
             )}
+            {readerArticle && <ArticleReaderModal key={readerArticle.Link} article={readerArticle} onClose={() => setReaderArticle(null)} />}
         </div>
     );
 };

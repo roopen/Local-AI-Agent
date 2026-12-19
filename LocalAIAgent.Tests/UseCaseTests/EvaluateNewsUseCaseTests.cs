@@ -8,11 +8,75 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using System.ServiceModel.Syndication;
+using System.Text.Json;
 
 namespace LocalAIAgent.Tests.UseCaseTests;
 
 public class EvaluateNewsUseCaseTests
 {
+    private sealed class BlockingChatClient : IChatClient
+    {
+        public TaskCompletionSource Started { get; } = new(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int StreamingCallCount { get; private set; }
+
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [System.Runtime.CompilerServices.EnumeratorCancellation]
+            CancellationToken cancellationToken = default)
+        {
+            StreamingCallCount++;
+            Started.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            yield break;
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
+    private sealed class FailingThenSuccessfulChatClient(
+        Exception failure,
+        string successfulResponse) : IChatClient
+    {
+        public int StreamingCallCount { get; private set; }
+
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [System.Runtime.CompilerServices.EnumeratorCancellation]
+            CancellationToken cancellationToken = default)
+        {
+            StreamingCallCount++;
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (StreamingCallCount == 1)
+                throw failure;
+
+            yield return new ChatResponseUpdate(ChatRole.Assistant, successfulResponse);
+            await Task.Yield();
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
     private static readonly UserPreferences TestPrefs = new()
     {
         Id = 7,
@@ -47,14 +111,18 @@ public class EvaluateNewsUseCaseTests
         FakeChatClient chat = new();
         IMemoryCache cache = new MemoryCache(new MemoryCacheOptions());
         Mock<INewsDatasetRepository> repo = new(MockBehavior.Strict);
-        repo.Setup(r => r.GetCachedEvaluationsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+        repo.Setup(r => r.GetCachedEvaluationsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<string, CachedNewsEvaluation>());
         repo.Setup(r => r.SaveAsync(It.IsAny<List<NewsArticle>>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         configureRepo?.Invoke(repo);
 
-        EvaluateNewsUseCase sut = new(chat, TestOptions, cache, repo.Object, NullLogger<EvaluateNewsUseCase>.Instance);
+        EvaluateNewsUseCase sut = new(
+            new FakeLlmRuntimeManager(TestOptions, chat),
+            cache,
+            repo.Object,
+            NullLogger<EvaluateNewsUseCase>.Instance);
         return (sut, chat, repo);
     }
 
@@ -66,7 +134,7 @@ public class EvaluateNewsUseCaseTests
 
         (EvaluateNewsUseCase sut, FakeChatClient chat, _) = BuildSut(repo =>
         {
-            repo.Setup(r => r.GetCachedEvaluationsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            repo.Setup(r => r.GetCachedEvaluationsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new Dictionary<string, CachedNewsEvaluation>
                 {
                     ["https://x.com/a"] = new(Relevancy.High, "Tech", null, "test-model"),
@@ -74,7 +142,7 @@ public class EvaluateNewsUseCaseTests
                 });
         });
 
-        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([a, b], TestPrefs);
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([a, b], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Empty(chat.Calls);
         Assert.Equal(2, result.NewsArticles.Count);
@@ -88,7 +156,7 @@ public class EvaluateNewsUseCaseTests
         (EvaluateNewsUseCase sut, FakeChatClient chat, _) = BuildSut();
         chat.EnqueueStreamingText("""[{"ArticleIndex":0,"Relevancy":"High","Topic":"Tech"}]""");
 
-        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs);
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Single(chat.Calls);
         NewsArticle only = Assert.Single(result.NewsArticles);
@@ -105,7 +173,7 @@ public class EvaluateNewsUseCaseTests
 
         (EvaluateNewsUseCase sut, FakeChatClient chat, _) = BuildSut(repo =>
         {
-            repo.Setup(r => r.GetCachedEvaluationsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            repo.Setup(r => r.GetCachedEvaluationsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new Dictionary<string, CachedNewsEvaluation>
                 {
                     ["https://x.com/cached"] = new(Relevancy.High, "Tech", null, "test-model"),
@@ -113,7 +181,7 @@ public class EvaluateNewsUseCaseTests
         });
         chat.EnqueueStreamingText("""[{"ArticleIndex":0,"Relevancy":"Low","Topic":"Sports"}]""");
 
-        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([cached, fresh], TestPrefs);
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([cached, fresh], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         // Exactly one LLM call (only for the uncached item).
         Assert.Single(chat.Calls);
@@ -136,7 +204,7 @@ public class EvaluateNewsUseCaseTests
             chat.EnqueueStreamingText("""[{"ArticleIndex":0,"Relevancy":"Low"}]""");
         }
 
-        await sut.EvaluateArticlesV2(articles, TestPrefs);
+        await sut.EvaluateArticlesV2(articles, TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(3, chat.Calls.Count);
     }
@@ -149,7 +217,7 @@ public class EvaluateNewsUseCaseTests
         (EvaluateNewsUseCase sut, FakeChatClient chat, _) = BuildSut();
         chat.EnqueueStreamingText("not valid json at all");
 
-        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs);
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         // No exception, no parsed articles for the bad batch.
         Assert.Empty(result.NewsArticles);
@@ -163,9 +231,13 @@ public class EvaluateNewsUseCaseTests
         (EvaluateNewsUseCase sut, _, Mock<INewsDatasetRepository> repo) = BuildSut();
         FakeChatClient chat = new();
         chat.EnqueueStreamingText("""[{"ArticleIndex":0,"Relevancy":"High"}]""");
-        sut = new EvaluateNewsUseCase(chat, TestOptions, new MemoryCache(new MemoryCacheOptions()), repo.Object, NullLogger<EvaluateNewsUseCase>.Instance);
+        sut = new EvaluateNewsUseCase(
+            new FakeLlmRuntimeManager(TestOptions, chat),
+            new MemoryCache(new MemoryCacheOptions()),
+            repo.Object,
+            NullLogger<EvaluateNewsUseCase>.Instance);
 
-        await sut.EvaluateArticlesV2([item], TestPrefs);
+        await sut.EvaluateArticlesV2([item], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         repo.Verify(r => r.SaveAsync(
             It.IsAny<List<NewsArticle>>(),
@@ -197,10 +269,83 @@ public class EvaluateNewsUseCaseTests
                 ]
             });
 
-        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs);
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         NewsArticle only = Assert.Single(result.NewsArticles);
         Assert.Equal(42, only.InputTokens);
         Assert.Equal(13, only.OutputTokens);
+    }
+
+    [Fact]
+    public async Task EvaluateArticlesV2_TransientGatewayPayload_RetriesBatchAndCompletes()
+    {
+        NewsItem item = MakeItem("Title", "Summary", "https://x.com/a");
+        FailingThenSuccessfulChatClient chat = new(
+            new JsonException("The gateway returned HTML instead of an OpenAI stream."),
+            """[{"ArticleIndex":0,"Relevancy":"High","Topic":"Tech"}]""");
+        Mock<INewsDatasetRepository> repo = new(MockBehavior.Strict);
+        repo.Setup(r => r.GetCachedEvaluationsAsync(
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, CachedNewsEvaluation>());
+        repo.Setup(r => r.SaveAsync(
+                It.IsAny<List<NewsArticle>>(),
+                It.IsAny<int>(),
+                It.IsAny<bool>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        EvaluateNewsUseCase sut = new(
+            new FakeLlmRuntimeManager(TestOptions, chat),
+            new MemoryCache(new MemoryCacheOptions()),
+            repo.Object,
+            NullLogger<EvaluateNewsUseCase>.Instance);
+
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2(
+            [item],
+            TestPrefs,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, chat.StreamingCallCount);
+        NewsArticle article = Assert.Single(result.NewsArticles);
+        Assert.Equal(Relevancy.High, article.Relevancy);
+        Assert.Equal("Tech", article.Topic);
+    }
+
+    [Fact]
+    public async Task EvaluateArticlesV2_CancellationStopsActiveLlmStreamWithoutRetrying()
+    {
+        NewsItem item = MakeItem("Title", "Summary", "https://x.com/a");
+        BlockingChatClient chat = new();
+        Mock<INewsDatasetRepository> repo = new(MockBehavior.Strict);
+        repo.Setup(r => r.GetCachedEvaluationsAsync(
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, CachedNewsEvaluation>());
+
+        EvaluateNewsUseCase sut = new(
+            new FakeLlmRuntimeManager(TestOptions, chat),
+            new MemoryCache(new MemoryCacheOptions()),
+            repo.Object,
+            NullLogger<EvaluateNewsUseCase>.Instance);
+        using CancellationTokenSource cancellation = new();
+
+        Task<EvaluatedNewsArticles> evaluation = sut.EvaluateArticlesV2(
+            [item],
+            TestPrefs,
+            cancellationToken: cancellation.Token);
+        await chat.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => evaluation);
+        Assert.Equal(1, chat.StreamingCallCount);
+        repo.Verify(r => r.SaveAsync(
+            It.IsAny<List<NewsArticle>>(),
+            It.IsAny<int>(),
+            It.IsAny<bool>(),
+            It.IsAny<string?>(),
+            It.IsAny<CancellationToken>()), Times.Never);
     }
 }

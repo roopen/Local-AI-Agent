@@ -4,9 +4,10 @@ using LocalAIAgent.API.Infrastructure;
 using LocalAIAgent.API.Infrastructure.Models;
 using LocalAIAgent.API.Metrics;
 using LocalAIAgent.Application;
+using LocalAIAgent.Application.Chat;
 using LocalAIAgent.Application.News;
 using LocalAIAgent.Application.News.AI;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using System.Diagnostics;
@@ -18,6 +19,11 @@ namespace LocalAIAgent.API
     {
         public static void Main(string[] args)
         {
+            if (args is ["--article-reader-debug-watchdog"])
+            {
+                ArticleReaderDebugLifetime.WatchAsync().GetAwaiter().GetResult();
+                return;
+            }
             Log.Logger = new LoggerConfiguration()
                 .MinimumLevel.Debug()
                 .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
@@ -31,10 +37,25 @@ namespace LocalAIAgent.API
 
                 builder.AddServiceDefaults();
 
+                Uri publicOrigin = builder.ConfigurePublicOriginAndProxy();
+
                 builder.WebHost.ConfigureKestrel(serverOptions =>
                 {
                     serverOptions.Configure(builder.Configuration.GetSection("Kestrel"));
                 });
+
+                string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                string localAppFolder = Path.Combine(localAppData, "LocalAIAgent");
+                string? configuredKeysPath = builder.Configuration["DATA_PROTECTION_KEYS_PATH"];
+                if (string.IsNullOrWhiteSpace(configuredKeysPath))
+                    Directory.CreateDirectory(localAppFolder);
+                string dataProtectionKeysPath = configuredKeysPath
+                    ?? Path.Combine(localAppFolder, "DataProtectionKeys");
+                builder.Services.AddDataProtection()
+                    .SetApplicationName("LocalAIAgent")
+                    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+                builder.Services.AddSingleton<IAiSettingsSecretProtector, AiSettingsSecretProtector>();
+                builder.Services.AddScoped<AiSettingsStartupService>();
 
                 string? httpsUrl = builder.Configuration.GetValue<string>("Kestrel:Endpoints:Https:Url");
                 if (!string.IsNullOrEmpty(httpsUrl))
@@ -51,10 +72,8 @@ namespace LocalAIAgent.API
                     }
                     else
                     {
-                        string appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                        string appFolder = Path.Combine(appData, "LocalAIAgent");
-                        Directory.CreateDirectory(appFolder);
-                        connectionString = Path.Combine(appFolder, "ainews.db");
+                        Directory.CreateDirectory(localAppFolder);
+                        connectionString = Path.Combine(localAppFolder, "ainews.db");
                     }
                 }
 
@@ -63,10 +82,28 @@ namespace LocalAIAgent.API
                     options.UseSqlite(sqldatasource));
 
                 builder.Services.AddControllers();
+                builder.AddRequestSecurity();
                 builder.Services.AddEndpointsApiExplorer();
                 builder.Services.AddSwaggerGen();
-                builder.Services.AddSignalR();
-                builder.Services.AddApplicationServices(builder.Configuration);
+                builder.Services.AddSignalR(options =>
+                {
+                    // Keep the browser-to-server tunnel active while a remote
+                    // model is still working and tolerate an occasional missed
+                    // ping without dropping the news stream immediately.
+                    options.KeepAliveInterval = TimeSpan.FromSeconds(10);
+                    options.ClientTimeoutInterval = TimeSpan.FromSeconds(60);
+                });
+                builder.Services.AddApplicationServices();
+                if (!builder.Environment.IsEnvironment("IntegrationTests") && !builder.Environment.IsEnvironment("SwaggerGeneration"))
+                {
+                    string articleCachePath = builder.Configuration["ArticleReader:CachePath"]
+                        ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(connectionString))!, "article-reader-cache.db");
+                    builder.Services.AddSingleton<LocalAIAgent.Application.News.Reader.IArticleReaderPersistentCache>(services =>
+                        new ArticleReaderPersistentCache(articleCachePath, services.GetRequiredService<TimeProvider>(),
+                            services.GetRequiredService<ILogger<ArticleReaderPersistentCache>>()));
+                }
+                if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("ArticleReader:AutoStartLocalServices"))
+                    builder.Services.AddHostedService<ArticleReaderDevelopmentStartup>();
                 builder.Services.AddScoped<IPasswordHashService, PasswordHashService>();
                 builder.Services.AddScoped<IGetUserUseCase, GetUserUseCase>();
                 builder.Services.AddScoped<IGetDatasetUseCase, GetDatasetUseCase>();
@@ -77,50 +114,21 @@ namespace LocalAIAgent.API
                 builder.Services.AddMemoryCache();
                 builder.Services.AddDistributedMemoryCache();
 
-                builder.Services.AddFido2(options =>
+                builder.AddPasskeys(publicOrigin);
+
+                if (builder.Environment.IsDevelopment())
                 {
-                    options.ServerDomain = "ainews.dev.localhost";
-                    options.ServerName = "AI News";
-                    options.Origins = new HashSet<string>
+                    builder.Services.AddCors(options =>
                     {
-                    "https://ainews.dev.localhost:8888",
-                    "https://ainews.dev.localhost:7276",
-                    "https://apiainews.dev.localhost:7276",
-                    "https://localhost:7276"
-                    };
-                })
-                    .AddCachedMetadataService(config =>
-                    {
-                        config.AddFidoMetadataRepository();
+                        options.AddPolicy("AllowWebUI", policy =>
+                        {
+                            policy.WithOrigins("https://ainews.dev.localhost:8888")
+                                .AllowAnyHeader()
+                                .AllowAnyMethod()
+                                .AllowCredentials();
+                        });
                     });
-
-                builder.Services.AddCors(options =>
-                {
-                    options.AddPolicy("AllowWebUI", policy =>
-                    {
-                        policy.WithOrigins(
-                            "https://ainews.dev.localhost:8888",
-                            "https://apiainews.dev.localhost:7276",
-                            "https://localhost",
-                            "https://ainews.dev.localhost:7276",
-                            "https://localhost:7276")
-                            .AllowAnyHeader()
-                            .AllowAnyMethod()
-                            .AllowCredentials();
-                    });
-                });
-
-                builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-                    .AddCookie(options =>
-                    {
-                        options.Cookie.HttpOnly = true;
-                        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-                        options.Cookie.SameSite = SameSiteMode.Strict;
-                        options.ExpireTimeSpan = TimeSpan.FromMinutes(3600);
-                        options.LoginPath = "/api/Login/login";
-                        options.AccessDeniedPath = "/";
-                    });
-
+                }
 
                 WebApplication app = builder.Build();
 
@@ -132,10 +140,19 @@ namespace LocalAIAgent.API
                 {
                     UserContext dbContext = scope.ServiceProvider.GetRequiredService<UserContext>();
                     if (!isIntegrationTests && !isSwaggerGen)
+                    {
                         dbContext.Database.Migrate();
+                        scope.ServiceProvider.GetRequiredService<AiSettingsStartupService>()
+                            .UpgradePlaintextTokensAsync().GetAwaiter().GetResult();
+                    }
                 }
 
                 // Configure the HTTP request pipeline.
+                if (app.Environment.IsDevelopment())
+                    app.UseCors("AllowWebUI");
+
+                app.UseRequestSecurity();
+
                 if (app.Environment.IsDevelopment())
                 {
                     app.UseSwagger();
@@ -148,25 +165,22 @@ namespace LocalAIAgent.API
                     });
                 }
 
-                app.UseHttpsRedirection();
-
                 app.UseDefaultFiles();
                 app.UseStaticFiles();
-
-                app.UseCors("AllowWebUI");
-
-                app.UseAuthentication();
-                app.UseAuthorization();
 
                 app.MapDefaultEndpoints();
                 app.MapControllers();
                 app.MapHub<NewsHub>("/newsHub");
+                app.MapFallbackToFile("index.html");
 
-                // Run initial news fetch on startup
                 if (!isIntegrationTests && !isSwaggerGen)
                 {
-                    InitializeNewsCache(app);
-                    LoadLLMOnStartup(app).Wait();
+                    using IServiceScope startupScope = app.Services.CreateScope();
+                    startupScope.ServiceProvider.GetRequiredService<AiSettingsStartupService>()
+                        .ActivateAllAsync().GetAwaiter().GetResult();
+
+                    if (app.Environment.IsDevelopment())
+                        app.Lifetime.ApplicationStarted.Register(() => OpenBrowser(app));
                 }
 
                 app.Run();
@@ -177,28 +191,11 @@ namespace LocalAIAgent.API
             }
         }
 
-        private static void InitializeNewsCache(WebApplication app)
-        {
-            IServiceScopeFactory scopeFactory = app.Services.GetRequiredService<IServiceScopeFactory>();
-            Task.Run(async () =>
-            {
-                using IServiceScope scope = scopeFactory.CreateScope();
-                INewsService newsService = scope.ServiceProvider.GetRequiredService<INewsService>();
-                await newsService.GetNewsAsync();
-
-                if (!app.Lifetime.ApplicationStarted.IsCancellationRequested)
-                {
-                    TaskCompletionSource<object> tcs = new();
-                    using CancellationTokenRegistration reg = app.Lifetime.ApplicationStarted.Register(() => tcs.SetResult(new object()));
-                    await tcs.Task;
-                }
-
-                OpenBrowser(app);
-            });
-        }
-
         private static void OpenBrowser(WebApplication app)
         {
+            if (!app.Environment.IsDevelopment())
+                return;
+
             try
             {
                 string? url = app.Urls.FirstOrDefault(static u => u.StartsWith("https", StringComparison.InvariantCultureIgnoreCase)) ?? app.Urls.FirstOrDefault();
@@ -221,32 +218,5 @@ namespace LocalAIAgent.API
             }
         }
 
-        private static async Task LoadLLMOnStartup(WebApplication app)
-        {
-            IServiceScopeFactory scopeFactory = app.Services.GetRequiredService<IServiceScopeFactory>();
-            await Task.Run(async () =>
-            {
-                using IServiceScope scope = scopeFactory.CreateScope();
-
-                UserContext userContext = scope.ServiceProvider.GetRequiredService<UserContext>();
-                AiSettings? settings = await userContext.AiSettings.FirstOrDefaultAsync();
-
-                IConfiguration configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-
-                if (settings is not null)
-                {
-                    configuration["AIOptions:ModelId"] = settings.ModelId;
-                    configuration["AIOptions:ApiKey"] = settings.ApiKey;
-                    configuration["AIOptions:EndpointUrl"] = settings.EndpointUrl;
-                    configuration["AIOptions:Temperature"] = settings.Temperature.ToString(CultureInfo.InvariantCulture);
-                    configuration["AIOptions:TopP"] = settings.TopP.ToString(CultureInfo.InvariantCulture);
-                    configuration["AIOptions:FrequencyPenalty"] = settings.FrequencyPenalty.ToString(CultureInfo.InvariantCulture);
-                    configuration["AIOptions:PresencePenalty"] = settings.PresencePenalty.ToString(CultureInfo.InvariantCulture);
-                }
-
-                ILoadLLMUseCase loadLLMUseCase = scope.ServiceProvider.GetRequiredService<ILoadLLMUseCase>();
-                await loadLLMUseCase.LoadLLMUseCaseAsync();
-            });
-        }
     }
 }

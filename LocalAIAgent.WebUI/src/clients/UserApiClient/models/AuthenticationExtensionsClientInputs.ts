@@ -7,6 +7,7 @@ import type { AuthenticationExtensionsPRFInputs } from './AuthenticationExtensio
 import type { CredentialProtectionPolicy } from './CredentialProtectionPolicy';
 export type AuthenticationExtensionsClientInputs = {
     'example.extension.bool'?: boolean | null;
+    appid?: string | null;
     exts?: boolean | null;
     uvm?: boolean | null;
     credProps?: boolean | null;
