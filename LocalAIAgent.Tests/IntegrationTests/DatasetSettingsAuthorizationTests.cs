@@ -16,7 +16,9 @@ public sealed class DatasetSettingsAuthorizationTests
         await AddAntiforgeryTokenAsync(client);
         using HttpResponseMessage response = await client.PutAsJsonAsync(path, new
         {
-            name = "Model", modelId = "model", endpointUrl = "http://localhost:1234/v1/",
+            name = "Model",
+            modelId = "model",
+            endpointUrl = "http://localhost:1234/v1/",
             useResultsForDataset = true,
         }, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
@@ -30,7 +32,9 @@ public sealed class DatasetSettingsAuthorizationTests
         await AddAntiforgeryTokenAsync(client);
         using HttpResponseMessage response = await client.PostAsJsonAsync("/api/ai-settings/options", new
         {
-            name = "Model", modelId = "model", endpointUrl = "http://localhost:1234/v1/",
+            name = "Model",
+            modelId = "model",
+            endpointUrl = "http://localhost:1234/v1/",
             useResultsForDataset = true,
         }, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);

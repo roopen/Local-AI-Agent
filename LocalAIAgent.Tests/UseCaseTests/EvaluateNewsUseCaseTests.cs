@@ -142,7 +142,7 @@ public class EvaluateNewsUseCaseTests
                 });
         });
 
-        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([a, b], TestPrefs);
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([a, b], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Empty(chat.Calls);
         Assert.Equal(2, result.NewsArticles.Count);
@@ -156,7 +156,7 @@ public class EvaluateNewsUseCaseTests
         (EvaluateNewsUseCase sut, FakeChatClient chat, _) = BuildSut();
         chat.EnqueueStreamingText("""[{"ArticleIndex":0,"Relevancy":"High","Topic":"Tech"}]""");
 
-        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs);
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Single(chat.Calls);
         NewsArticle only = Assert.Single(result.NewsArticles);
@@ -181,7 +181,7 @@ public class EvaluateNewsUseCaseTests
         });
         chat.EnqueueStreamingText("""[{"ArticleIndex":0,"Relevancy":"Low","Topic":"Sports"}]""");
 
-        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([cached, fresh], TestPrefs);
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([cached, fresh], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         // Exactly one LLM call (only for the uncached item).
         Assert.Single(chat.Calls);
@@ -204,7 +204,7 @@ public class EvaluateNewsUseCaseTests
             chat.EnqueueStreamingText("""[{"ArticleIndex":0,"Relevancy":"Low"}]""");
         }
 
-        await sut.EvaluateArticlesV2(articles, TestPrefs);
+        await sut.EvaluateArticlesV2(articles, TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(3, chat.Calls.Count);
     }
@@ -217,7 +217,7 @@ public class EvaluateNewsUseCaseTests
         (EvaluateNewsUseCase sut, FakeChatClient chat, _) = BuildSut();
         chat.EnqueueStreamingText("not valid json at all");
 
-        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs);
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         // No exception, no parsed articles for the bad batch.
         Assert.Empty(result.NewsArticles);
@@ -237,7 +237,7 @@ public class EvaluateNewsUseCaseTests
             repo.Object,
             NullLogger<EvaluateNewsUseCase>.Instance);
 
-        await sut.EvaluateArticlesV2([item], TestPrefs);
+        await sut.EvaluateArticlesV2([item], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         repo.Verify(r => r.SaveAsync(
             It.IsAny<List<NewsArticle>>(),
@@ -269,7 +269,7 @@ public class EvaluateNewsUseCaseTests
                 ]
             });
 
-        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs);
+        EvaluatedNewsArticles result = await sut.EvaluateArticlesV2([item], TestPrefs, cancellationToken: TestContext.Current.CancellationToken);
 
         NewsArticle only = Assert.Single(result.NewsArticles);
         Assert.Equal(42, only.InputTokens);

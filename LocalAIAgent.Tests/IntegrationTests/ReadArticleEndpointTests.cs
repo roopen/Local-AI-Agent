@@ -36,8 +36,13 @@ public sealed class ReadArticleEndpointTests
         using (IServiceScope scope = app.Services.CreateScope())
         {
             UserContext db = scope.ServiceProvider.GetRequiredService<UserContext>();
-            db.Users.Add(new User { Id = 1, Username = "reader", Fido2Id = [1],
-                Preferences = new() { TargetLanguage = "en", Prompt = "p", Interests = [], Dislikes = [] } });
+            db.Users.Add(new User
+            {
+                Id = 1,
+                Username = "reader",
+                Fido2Id = [1],
+                Preferences = new() { TargetLanguage = "en", Prompt = "p", Interests = [], Dislikes = [] }
+            });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         using HttpResponseMessage response = await client.PostAsJsonAsync("/api/News/ReadArticle",
@@ -78,7 +83,8 @@ public sealed class ReadArticleEndpointTests
         ReadArticleResult expected = new()
         {
             Original = new() { Title = "Fetched article", Markdown = "Full public text", SourceUrl = "https://example.com/article", Status = "complete" },
-            TargetLanguage = "fi", TranslationStatus = "notNeeded",
+            TargetLanguage = "fi",
+            TranslationStatus = "notNeeded",
         };
         using WebApplicationFactory<API.Program> app = factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services => services.AddSingleton(reader.Object)));
@@ -86,8 +92,13 @@ public sealed class ReadArticleEndpointTests
         using (IServiceScope scope = app.Services.CreateScope())
         {
             UserContext db = scope.ServiceProvider.GetRequiredService<UserContext>();
-            User user = new() { Id = 1, Username = "reader", Fido2Id = [1],
-                Preferences = new() { TargetLanguage = "fi", Prompt = "p", Interests = [], Dislikes = [] } };
+            User user = new()
+            {
+                Id = 1,
+                Username = "reader",
+                Fido2Id = [1],
+                Preferences = new() { TargetLanguage = "fi", Prompt = "p", Interests = [], Dislikes = [] }
+            };
             db.Users.Add(user);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             reader.Setup(r => r.ReadAsync(new ReadArticleRequest("https://example.com/article", "fi"),
@@ -133,8 +144,13 @@ public sealed class ReadArticleEndpointTests
         using (IServiceScope scope = app.Services.CreateScope())
         {
             UserContext db = scope.ServiceProvider.GetRequiredService<UserContext>();
-            db.Users.Add(new User { Id = 1, Username = "reader", Fido2Id = [1],
-                Preferences = new() { TargetLanguage = "fi", Prompt = "p", Interests = [], Dislikes = [] } });
+            db.Users.Add(new User
+            {
+                Id = 1,
+                Username = "reader",
+                Fido2Id = [1],
+                Preferences = new() { TargetLanguage = "fi", Prompt = "p", Interests = [], Dislikes = [] }
+            });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         using HttpRequestMessage request = new(HttpMethod.Post, "/api/News/ReadArticle")

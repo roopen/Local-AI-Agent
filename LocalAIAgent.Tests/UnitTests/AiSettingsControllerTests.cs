@@ -60,7 +60,8 @@ public class AiSettingsControllerTests : InMemoryDbTestBase
         {
             ModelId = "test-model",
             EndpointUrl = "http://localhost:1234/v1/",
-        }, chat) { IsConfigured = false };
+        }, chat)
+        { IsConfigured = false };
         IConfiguration configuration = new ConfigurationBuilder().Build();
         AiSettingsController controller = new(Db, protector ?? _protector, runtime, configuration);
         ClaimsIdentity identity = new(authenticationType: "Test");
@@ -80,16 +81,16 @@ public class AiSettingsControllerTests : InMemoryDbTestBase
         string model = "new-model",
         string? apiKey = null,
         bool clearApiKey = false) => new()
-    {
-        ModelId = model,
-        EndpointUrl = "http://localhost:1234/v1/",
-        ApiKey = apiKey,
-        ClearApiKey = clearApiKey,
-        Temperature = 0.5m,
-        TopP = 0.42m,
-        FrequencyPenalty = 0.1m,
-        PresencePenalty = -0.1m,
-    };
+        {
+            ModelId = model,
+            EndpointUrl = "http://localhost:1234/v1/",
+            ApiKey = apiKey,
+            ClearApiKey = clearApiKey,
+            Temperature = 0.5m,
+            TopP = 0.42m,
+            FrequencyPenalty = 0.1m,
+            PresencePenalty = -0.1m,
+        };
 
     [Fact]
     public async Task Get_ReturnsStatusButNeverReturnsToken()
@@ -136,7 +137,8 @@ public class AiSettingsControllerTests : InMemoryDbTestBase
         {
             ModelId = "test-model",
             EndpointUrl = "http://localhost:1234/v1/",
-        }, chat) { IsConfigured = false };
+        }, chat)
+        { IsConfigured = false };
         AiSettingsController controller = CreateController(bob.Id, runtime);
 
         ActionResult<AiSettingsResponse> result = await controller.Put(

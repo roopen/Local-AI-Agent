@@ -110,7 +110,8 @@ public sealed class AiSettingsOptionsControllerTests : InMemoryDbTestBase
                 "Large",
                 "large-model",
                 endpointUrl: null,
-                connectionSourceSettingsId: first.Id) with { UseResultsForDataset = true },
+                connectionSourceSettingsId: first.Id) with
+            { UseResultsForDataset = true },
             TestContext.Current.CancellationToken));
 
         GetResponse(await controller.UpdateOption(
@@ -257,17 +258,17 @@ public sealed class AiSettingsOptionsControllerTests : InMemoryDbTestBase
         string? apiKey = null,
         string? endpointUrl = "http://localhost:1234/v1/",
         int? connectionSourceSettingsId = null) => new()
-    {
-        Name = name,
-        ModelId = modelId,
-        EndpointUrl = endpointUrl,
-        ConnectionSourceSettingsId = connectionSourceSettingsId,
-        ApiKey = apiKey,
-        Temperature = 0.2m,
-        TopP = 1m,
-        FrequencyPenalty = 0m,
-        PresencePenalty = 0m,
-    };
+        {
+            Name = name,
+            ModelId = modelId,
+            EndpointUrl = endpointUrl,
+            ConnectionSourceSettingsId = connectionSourceSettingsId,
+            ApiKey = apiKey,
+            Temperature = 0.2m,
+            TopP = 1m,
+            FrequencyPenalty = 0m,
+            PresencePenalty = 0m,
+        };
 
     private static AiSettingsOptionResponse GetResponse(
         ActionResult<AiSettingsOptionResponse> result) =>

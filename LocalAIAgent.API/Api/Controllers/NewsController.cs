@@ -61,8 +61,10 @@ namespace LocalAIAgent.API.Api.Controllers
                 code, phase, requestId, error.GetType().Name);
             return new()
             {
-                ["code"] = code, ["status"] = error is OperationCanceledException ? 504 : 503,
-                ["phase"] = phase, ["requestId"] = requestId,
+                ["code"] = code,
+                ["status"] = error is OperationCanceledException ? 504 : 503,
+                ["phase"] = phase,
+                ["requestId"] = requestId,
                 ["diagnostic"] = ArticleReaderDiagnostics.Describe(error),
             };
         }

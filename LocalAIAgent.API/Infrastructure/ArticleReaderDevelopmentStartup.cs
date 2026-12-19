@@ -123,7 +123,8 @@ internal sealed class ArticleReaderDevelopmentStartup(IConfiguration configurati
         await using McpClient client = await McpClient.CreateAsync(new HttpClientTransport(new()
         {
             Endpoint = new Uri(configuration["ArticleReader:McpEndpoint"]!),
-            TransportMode = HttpTransportMode.StreamableHttp, ConnectionTimeout = TimeSpan.FromSeconds(3),
+            TransportMode = HttpTransportMode.StreamableHttp,
+            ConnectionTimeout = TimeSpan.FromSeconds(3),
         }), cancellationToken: timeout.Token);
         try
         {

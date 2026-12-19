@@ -15,8 +15,11 @@ public class ArticleReaderPersistentCacheTests : IDisposable
     private static ReadArticleResult Result => new()
     {
         Original = new() { Title = "Otsikko", Markdown = "Alkuperäinen teksti.", SourceUrl = Key.Url, Status = "complete" },
-        TargetLanguage = "en", DetectedLanguage = "fi", TranslationStatus = "complete",
-        TranslatedTitle = "Title", TranslatedMarkdown = "Translated article.",
+        TargetLanguage = "en",
+        DetectedLanguage = "fi",
+        TranslationStatus = "complete",
+        TranslatedTitle = "Title",
+        TranslatedMarkdown = "Translated article.",
     };
     private ArticleReaderPersistentCache Cache(TimeProvider? clock = null) => new(Database, clock ?? TimeProvider.System,
         NullLogger<ArticleReaderPersistentCache>.Instance);

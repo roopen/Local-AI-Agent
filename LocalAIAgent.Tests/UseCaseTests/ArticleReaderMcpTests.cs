@@ -14,7 +14,8 @@ public class ArticleReaderMcpTests
 
     private static Task<McpClient> ConnectAsync() => McpClient.CreateAsync(new HttpClientTransport(new()
     {
-        Endpoint = new Uri(Endpoint!), TransportMode = HttpTransportMode.StreamableHttp,
+        Endpoint = new Uri(Endpoint!),
+        TransportMode = HttpTransportMode.StreamableHttp,
     }), cancellationToken: TestContext.Current.CancellationToken);
 
     private static async Task<string> RunAsync(McpClient client, string code)

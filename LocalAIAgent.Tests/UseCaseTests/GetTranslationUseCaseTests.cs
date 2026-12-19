@@ -67,7 +67,7 @@ public class GetTranslationUseCaseTests
 
         List<NewsArticle> articles = [Article("Hello", "World", "https://english.example/x", "english.example", sourceLanguage: "en")];
 
-        List<NewsArticle> result = await sut.TranslateArticleAsync(articles, "en");
+        List<NewsArticle> result = await sut.TranslateArticleAsync(articles, "en", TestContext.Current.CancellationToken);
 
         Assert.Empty(chat.Calls);
         Assert.Equal("Hello", result[0].Title);
@@ -93,7 +93,7 @@ public class GetTranslationUseCaseTests
 
         List<NewsArticle> articles = [Article("Original", "Original summary", "https://taiwan.example/a", "taiwan.example")];
 
-        List<NewsArticle> result = await sut.TranslateArticleAsync(articles, "Spanish");
+        List<NewsArticle> result = await sut.TranslateArticleAsync(articles, "Spanish", TestContext.Current.CancellationToken);
 
         Assert.Empty(chat.Calls);
         Assert.Equal("Cached Title", result[0].Title);
@@ -122,7 +122,7 @@ public class GetTranslationUseCaseTests
             Article("english", "english summary", "https://nytimes.com/x", "nytimes.com", sourceLanguage: "es"),
         ];
 
-        await sut.TranslateArticleAsync(articles, "es");
+        await sut.TranslateArticleAsync(articles, "es", TestContext.Current.CancellationToken);
 
         // Only the foreign-language article (ja) is translated; the matching-language one (es) is skipped.
         Assert.Single(chat.Calls);
@@ -159,7 +159,7 @@ public class GetTranslationUseCaseTests
         List<NewsArticle> articles = [.. Enumerable.Range(0, 6)
             .Select(i => Article($"title {i}", $"summary {i}", $"https://taiwan.example/{i}", "taiwan.example"))];
 
-        await sut.TranslateArticleAsync(articles, "Spanish");
+        await sut.TranslateArticleAsync(articles, "Spanish", TestContext.Current.CancellationToken);
 
         Assert.Equal(2, chat.Calls.Count);
         string firstPayload = chat.Calls[0].Messages.Last(m => m.Role == Microsoft.Extensions.AI.ChatRole.User).Text!;
@@ -191,7 +191,7 @@ public class GetTranslationUseCaseTests
 
         NewsArticle article = Article("foreign title", "foreign summary", "https://taiwan.example/a", "taiwan.example");
 
-        await sut.TranslateArticleAsync([article], "Spanish");
+        await sut.TranslateArticleAsync([article], "Spanish", TestContext.Current.CancellationToken);
 
         Assert.Equal("Hola", article.Title);
         Assert.Equal("Mundo", article.Summary);
@@ -251,7 +251,7 @@ public class GetTranslationUseCaseTests
             Article("three", "three summary", "https://taiwan.example/c", "taiwan.example"),
         ];
 
-        await sut.TranslateArticleAsync(articles, "Spanish");
+        await sut.TranslateArticleAsync(articles, "Spanish", TestContext.Current.CancellationToken);
 
         Assert.Equal(["Uno", "Dos", "Tres"], articles.Select(a => a.Title));
         Assert.Equal(2, chat.Calls.Count);
@@ -291,7 +291,7 @@ public class GetTranslationUseCaseTests
             NullLogger<GetTranslationUseCase>.Instance);
 
         NewsArticle article = Article("foreign", "summary", "https://taiwan.example/a", "taiwan.example");
-        await sut.TranslateArticleAsync([article], "Spanish");
+        await sut.TranslateArticleAsync([article], "Spanish", TestContext.Current.CancellationToken);
 
         Assert.Equal("Hola", article.Title);
         Assert.Equal(2, chat.Calls.Count);
@@ -325,7 +325,7 @@ public class GetTranslationUseCaseTests
             "https://taiwan.example/a",
             "taiwan.example");
 
-        await sut.TranslateArticleAsync([article], "Spanish");
+        await sut.TranslateArticleAsync([article], "Spanish", TestContext.Current.CancellationToken);
 
         Assert.Equal("foreign", article.Title);
         Assert.Equal("foreign summary", article.Summary);
@@ -365,7 +365,7 @@ public class GetTranslationUseCaseTests
             "https://taiwan.example/a",
             "taiwan.example");
 
-        await sut.TranslateArticleAsync([article], "Spanish").WaitAsync(TimeSpan.FromSeconds(2));
+        await sut.TranslateArticleAsync([article], "Spanish", TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
         Assert.Equal("foreign", article.Title);
         Assert.Equal("foreign summary", article.Summary);
@@ -408,7 +408,7 @@ public class GetTranslationUseCaseTests
             Article("two", "two summary", "https://taiwan.example/b", "taiwan.example"),
         ];
 
-        await sut.TranslateArticleAsync(articles, "Spanish");
+        await sut.TranslateArticleAsync(articles, "Spanish", TestContext.Current.CancellationToken);
 
         Assert.Equal(["Uno", "Dos"], articles.Select(article => article.Title));
         Assert.Single(chat.Calls);
@@ -435,7 +435,7 @@ public class GetTranslationUseCaseTests
             "https://taiwan.example/a",
             "taiwan.example");
 
-        await sut.TranslateArticleAsync([article], "Spanish");
+        await sut.TranslateArticleAsync([article], "Spanish", TestContext.Current.CancellationToken);
 
         Assert.Equal("Hola", article.Title);
         Assert.Equal("Mundo", article.Summary);
@@ -459,7 +459,7 @@ public class GetTranslationUseCaseTests
         NewsArticle article = Article("foreign", "summary", "https://taiwan.example/a", "taiwan.example");
 
         InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => sut.TranslateArticleAsync([article], "Spanish"));
+            () => sut.TranslateArticleAsync([article], "Spanish", TestContext.Current.CancellationToken));
 
         Assert.Contains("no streaming response was queued", exception.Message);
     }
@@ -480,7 +480,7 @@ public class GetTranslationUseCaseTests
             NullLogger<GetTranslationUseCase>.Instance);
 
         NewsArticle article = Article("foreign", "summary", "https://taiwan.example/a", "taiwan.example");
-        await sut.TranslateArticleAsync([article], "Spanish");
+        await sut.TranslateArticleAsync([article], "Spanish", TestContext.Current.CancellationToken);
 
         repo.Verify(r => r.SaveTranslationsAsync(
             It.IsAny<List<NewsArticle>>(),

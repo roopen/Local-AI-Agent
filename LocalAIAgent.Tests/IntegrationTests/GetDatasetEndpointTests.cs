@@ -367,7 +367,8 @@ public sealed class GetDatasetEndpointTests : IDisposable
             UserContext db = scope.ServiceProvider.GetRequiredService<UserContext>();
             db.Users.Add(new InfraModels.User
             {
-                Fido2Id = [1], Username = "historical-models",
+                Fido2Id = [1],
+                Username = "historical-models",
                 Preferences = new InfraModels.UserPreferences
                 {
                     EvaluationEntries =

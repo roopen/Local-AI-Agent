@@ -14,7 +14,11 @@ public class ArticleReaderTests
     private static readonly AIOptions Options = new() { ModelId = "reader-test", EndpointUrl = "http://model/v1" };
     private static ArticleContent Article(string text = "A complete original article.") => new()
     {
-        Title = "Title", Markdown = text, Status = "complete", SourceUrl = "https://example.com/article", Language = "fi",
+        Title = "Title",
+        Markdown = text,
+        Status = "complete",
+        SourceUrl = "https://example.com/article",
+        Language = "fi",
     };
     private static ArticleBodyTranslator Translator() => new(NullLogger<ArticleBodyTranslator>.Instance);
 
@@ -24,7 +28,7 @@ public class ArticleReaderTests
         FakeChatClient chat = new();
         chat.EnqueueResponseText("{\"language\":\"en\"}");
         List<ArticleReaderProgress> progress = [];
-        ReadArticleResult result = await Translator().TranslateAsync(Article(), "fi", "en", new(Options, chat), default,
+        ReadArticleResult result = await Translator().TranslateAsync(Article(), "fi", "en", new(Options, chat), TestContext.Current.CancellationToken,
             value => { progress.Add(value); return Task.CompletedTask; });
         Assert.Equal("notNeeded", result.TranslationStatus);
         Assert.Equal("en", result.DetectedLanguage);
@@ -40,7 +44,7 @@ public class ArticleReaderTests
     {
         FakeChatClient chat = new();
         chat.EnqueueResponseText(JsonSerializer.Serialize(new { language }));
-        ReadArticleResult result = await Translator().TranslateAsync(Article(), null, "en", new(Options, chat), default);
+        ReadArticleResult result = await Translator().TranslateAsync(Article(), null, "en", new(Options, chat), TestContext.Current.CancellationToken);
         Assert.Equal("failed", result.TranslationStatus);
         Assert.Equal(Article().Markdown, result.Original.Markdown);
     }
@@ -51,7 +55,7 @@ public class ArticleReaderTests
         FakeChatClient chat = new();
         chat.EnqueueResponseText("{\"language\":\"fi\"}");
         chat.EnqueueResponseText("""{"blocks":[{"id":2,"text":"Second"},{"id":0,"text":"Translated title"},{"id":1,"text":"First"}]}""");
-        ReadArticleResult result = await Translator().TranslateAsync(Article("Yksi\n\nKaksi"), null, "en", new(Options, chat), default);
+        ReadArticleResult result = await Translator().TranslateAsync(Article("Yksi\n\nKaksi"), null, "en", new(Options, chat), TestContext.Current.CancellationToken);
         Assert.Equal("complete", result.TranslationStatus);
         Assert.Equal("First\n\nSecond", result.TranslatedMarkdown);
         Assert.Equal("Translated title", result.TranslatedTitle);
@@ -66,7 +70,7 @@ public class ArticleReaderTests
         FakeChatClient chat = new();
         chat.EnqueueResponseText("{\"language\":\"fi\"}");
         chat.EnqueueResponseText(response);
-        ReadArticleResult result = await Translator().TranslateAsync(Article(), null, "en", new(Options, chat), default);
+        ReadArticleResult result = await Translator().TranslateAsync(Article(), null, "en", new(Options, chat), TestContext.Current.CancellationToken);
         Assert.Equal("failed", result.TranslationStatus);
         Assert.Null(result.TranslatedMarkdown);
         Assert.Equal(Article(), result.Original);
@@ -81,7 +85,7 @@ public class ArticleReaderTests
         chat.EnqueueResponseText(JsonSerializer.Serialize(new { blocks = new[] { new { id = 0, text = "Title" }, new { id = 1, text = "part1" } } }));
         for (int i = 2; i <= 8; i++) chat.EnqueueResponseText(JsonSerializer.Serialize(new { blocks = new[] { new { id = i, text = "part" + i } } }));
         List<ArticleReaderProgress> progress = [];
-        ReadArticleResult result = await Translator().TranslateAsync(Article(text), null, "en", new(Options, chat), default,
+        ReadArticleResult result = await Translator().TranslateAsync(Article(text), null, "en", new(Options, chat), TestContext.Current.CancellationToken,
             value => { progress.Add(value); return Task.CompletedTask; });
         Assert.Equal("complete", result.TranslationStatus);
         Assert.Equal(string.Join("\n\n", Enumerable.Range(1, 8).Select(i => "part" + i)), result.TranslatedMarkdown);
@@ -108,7 +112,7 @@ public class ArticleReaderTests
         browser.Setup(b => b.ExtractAsync(It.IsAny<CancellationToken>())).ReturnsAsync(original);
         // An unconfigured fake throws when recovery attempts to invoke the model.
         ArticleReaderAgent agent = new(NullLogger<ArticleReaderAgent>.Instance);
-        Assert.Equal(original, await agent.ExtractAsync(browser.Object, original.SourceUrl, new(Options, new FakeChatClient()), default));
+        Assert.Equal(original, await agent.ExtractAsync(browser.Object, original.SourceUrl, new(Options, new FakeChatClient()), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -119,7 +123,7 @@ public class ArticleReaderTests
         FakeChatClient chat = new();
         for (int i = 0; i < 20; i++) chat.EnqueueResponse(new(new ChatMessage(ChatRole.Assistant,
             [new FunctionCallContent(i.ToString(), "wait_for_article", new Dictionary<string, object?>())])));
-        await new ArticleReaderAgent(NullLogger<ArticleReaderAgent>.Instance).ExtractAsync(browser.Object, Article().SourceUrl, new(Options, chat), default);
+        await new ArticleReaderAgent(NullLogger<ArticleReaderAgent>.Instance).ExtractAsync(browser.Object, Article().SourceUrl, new(Options, chat), TestContext.Current.CancellationToken);
         browser.Verify(b => b.WaitAsync(It.IsAny<CancellationToken>()), Times.Exactly(12));
         Assert.Equal(12, chat.Calls.Count);
     }
@@ -139,9 +143,9 @@ public class ArticleReaderTests
         ReadArticleUseCase reader = new(factory.Object, new(NullLogger<ArticleReaderAgent>.Instance), Translator(), runtime,
             resources, NullLogger<ReadArticleUseCase>.Instance);
         ReadArticleRequest request = new(Article().SourceUrl);
-        await reader.ReadAsync(request, 1, 1, "en", default);
-        await reader.ReadAsync(request, 1, 1, "en", default);
-        await reader.ReadAsync(request, 2, 2, "en", default);
+        await reader.ReadAsync(request, 1, 1, "en", TestContext.Current.CancellationToken);
+        await reader.ReadAsync(request, 1, 1, "en", TestContext.Current.CancellationToken);
+        await reader.ReadAsync(request, 2, 2, "en", TestContext.Current.CancellationToken);
         factory.Verify(f => f.OpenAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
         browser.Verify(b => b.DisposeAsync(), Times.Exactly(2));
         Assert.Equal(0, runtime.WarmUpCalls);
@@ -151,8 +155,8 @@ public class ArticleReaderTests
     public async Task CancellingQueuedReaderDoesNotAffectActiveSessions()
     {
         using ArticleReaderResources resources = new();
-        await resources.Browsers.WaitAsync();
-        await resources.Browsers.WaitAsync();
+        await resources.Browsers.WaitAsync(TestContext.Current.CancellationToken);
+        await resources.Browsers.WaitAsync(TestContext.Current.CancellationToken);
         Mock<IArticleBrowserFactory> factory = new(MockBehavior.Strict);
         ReadArticleUseCase reader = new(factory.Object, new(NullLogger<ArticleReaderAgent>.Instance), Translator(),
             new FakeLlmRuntimeManager(Options, new FakeChatClient()), resources, NullLogger<ReadArticleUseCase>.Instance);
@@ -199,6 +203,6 @@ public class ArticleReaderTests
     public async Task SharedProxyConnectorRejectsNonPublicAddresses(string host)
     {
         await Assert.ThrowsAsync<HttpRequestException>(async () =>
-            await PublicNetworkHttpHandler.ConnectPublicAsync(new System.Net.DnsEndPoint(host, 443), default));
+            await PublicNetworkHttpHandler.ConnectPublicAsync(new System.Net.DnsEndPoint(host, 443), TestContext.Current.CancellationToken));
     }
 }

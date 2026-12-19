@@ -19,16 +19,27 @@ public class NewsControllerReaderTests : InMemoryDbTestBase
     [Fact]
     public async Task ResolvesSavedLanguageAndIdentityServerSide()
     {
-        Infra.User user = new() { Username = "reader", PasswordHash = "h", Fido2Id = [1],
-            Preferences = new() { TargetLanguage = "fi", Prompt = "p", Interests = [], Dislikes = [] } };
+        Infra.User user = new()
+        {
+            Username = "reader",
+            PasswordHash = "h",
+            Fido2Id = [1],
+            Preferences = new() { TargetLanguage = "fi", Prompt = "p", Interests = [], Dislikes = [] }
+        };
         Db.Users.Add(user);
         await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
         using ServiceProvider provider = new ServiceCollection().AddMetrics().BuildServiceProvider();
         NewsController controller = new(Mock.Of<INewsChatUseCase>(), Mock.Of<IGetDatasetUseCase>(),
             new NewsMetrics(provider.GetRequiredService<IMeterFactory>()), Db)
         {
-            ControllerContext = new() { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], "test")) } },
+            ControllerContext = new()
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], "test"))
+                }
+            },
         };
         ReadArticleRequest request = new("https://example.com/article");
         Mock<IReadArticleUseCase> reader = new(MockBehavior.Strict);
