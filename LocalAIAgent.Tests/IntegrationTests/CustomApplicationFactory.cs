@@ -1,7 +1,6 @@
 ﻿using LocalAIAgent.API.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
@@ -17,6 +16,7 @@ namespace LocalAIAgent.Tests.IntegrationTests
     public class CustomWebApplicationFactory : WebApplicationFactory<API.Program>, IDisposable
     {
         public string? Role { get; init; } = AuthRoles.Owner;
+        public bool CreateSchema { get; init; } = true;
         private SqliteConnection? _connection;
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -50,13 +50,20 @@ namespace LocalAIAgent.Tests.IntegrationTests
                     });
                 });
 
-                services.AddAuthentication(options =>
+                // Leave the app's cookie authentication in place when no test identity is requested.
+                if (Role is not null)
                 {
-                    options.DefaultAuthenticateScheme = TestAuthenticationHandler.AuthenticationScheme;
-                    options.DefaultChallengeScheme = TestAuthenticationHandler.AuthenticationScheme;
-                }).AddScheme<TestAuthenticationOptions, TestAuthenticationHandler>(
-                    TestAuthenticationHandler.AuthenticationScheme,
-                    options => options.Role = Role);
+                    services.AddAuthentication(options =>
+                    {
+                        options.DefaultAuthenticateScheme = TestAuthenticationHandler.AuthenticationScheme;
+                        options.DefaultChallengeScheme = TestAuthenticationHandler.AuthenticationScheme;
+                    }).AddScheme<TestAuthenticationOptions, TestAuthenticationHandler>(
+                        TestAuthenticationHandler.AuthenticationScheme,
+                        options => options.Role = Role);
+                }
+
+                if (!CreateSchema)
+                    return;
 
                 // 4) Build a temporary provider to initialize schema
                 using ServiceProvider sp = services.BuildServiceProvider();

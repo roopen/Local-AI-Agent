@@ -206,6 +206,7 @@ namespace LocalAIAgent.API.Api.Controllers
                 IsBackedUp = credential.IsBackedUp,
                 IsBackupEligible = credential.IsBackupEligible,
                 AttestationFormat = credential.AttestationFormat,
+                AttestationType = credential.AttestationType,
                 AttestationClientDataJson = credential.AttestationClientDataJson,
                 AttestationObject = credential.AttestationObject,
             };
